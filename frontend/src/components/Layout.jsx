@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
+import Notifications from './Notifications.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Layout() {
@@ -11,6 +12,7 @@ export default function Layout() {
           <NavLink to="/dashboard">Dashboard</NavLink>
           <NavLink to="/inventory">Inventory</NavLink>
         </nav>
+        <Notifications />
         <span className="who">{user.name}</span>
         <button onClick={logout}>Logout</button>
       </header>

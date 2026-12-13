@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api, { errorText } from '../api/client.js';
 import ProductForm, { CATEGORIES } from '../components/ProductForm.jsx';
 
@@ -6,15 +7,24 @@ const LABELS = { safe: 'Safe', soon: 'Expiring soon', expired: 'Expired' };
 const showDate = (d) => d.split('-').reverse().join('/');
 
 export default function Inventory() {
-  const [filters, setFilters] = useState({ search: '', category: '', expiry: '', status: 'available', sort: 'asc' });
+  const [params] = useSearchParams();
+  const [filters, setFilters] = useState({ search: params.get('q') || '', category: '', expiry: '', status: 'available', sort: 'asc' });
   const [products, setProducts] = useState(null);
   const [editing, setEditing] = useState(null); // null = closed, {} = new, product = edit
   const [error, setError] = useState('');
   const set = (e) => setFilters({ ...filters, [e.target.name]: e.target.value });
 
+  // "View" on a notification opens this page with ?q=<product name>.
+  useEffect(() => {
+    const q = params.get('q');
+    if (q) setFilters((f) => ({ ...f, search: q, category: '', expiry: '', status: 'available' }));
+  }, [params]);
+
+  const latest = useRef(0);
   const load = useCallback(() => {
+    const request = ++latest.current; // ignore replies to older searches
     api.get('/products', { params: filters })
-      .then((res) => { setProducts(res.data); setError(''); })
+      .then((res) => { if (request === latest.current) { setProducts(res.data); setError(''); } })
       .catch((err) => setError(errorText(err)));
   }, [filters]);
 
@@ -25,6 +35,7 @@ export default function Inventory() {
     else await api.post('/products', form);
     setEditing(null);
     load();
+    window.dispatchEvent(new Event('products-changed'));
   };
 
   const run = async (question, action) => {
@@ -32,6 +43,7 @@ export default function Inventory() {
     try {
       await action();
       load();
+      window.dispatchEvent(new Event('products-changed'));
     } catch (err) {
       setError(errorText(err));
     }
