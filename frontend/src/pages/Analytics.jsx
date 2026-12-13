@@ -26,9 +26,10 @@ export default function Analytics() {
   return (
     <>
       <h1>Analytics</h1>
-      <div className="grid stats">
+      <p className="muted">How much you use, and how much goes to waste.</p>
+      <div className="stats">
         {stats.map(([label, value]) => (
-          <div className="card" key={label}><p>{label}</p><h2>{value}</h2></div>
+          <div className="stat" key={label}><strong>{value}</strong><span className="muted">{label}</span></div>
         ))}
       </div>
       <p className="note">Counts are number of products, not quantity. Waste rate = discarded ÷ (consumed + discarded). Deleted products are not included.</p>

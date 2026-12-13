@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../api/client.js';
+import Icon from './Icon.jsx';
 
 export default function Notifications() {
   const [items, setItems] = useState([]);
@@ -9,6 +10,21 @@ export default function Notifications() {
   const location = useLocation();
   const navigate = useNavigate();
   const unread = items.filter((n) => !n.isRead).length;
+  const box = useRef(null);
+
+  // Close the panel on a click anywhere outside it, or on Escape.
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (e) => !box.current.contains(e.target) && setOpen(false);
+    const escape = (e) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+  useEffect(() => setOpen(false), [location.key]);
 
   const load = useCallback(() => {
     api.get('/notifications')
@@ -32,12 +48,13 @@ export default function Notifications() {
   };
 
   return (
-    <div className="notify">
-      <button onClick={() => setOpen(!open)} aria-expanded={open}>
-        Alerts{unread > 0 && <span className="count">{unread}</span>}
+    <div className="notify" ref={box}>
+      <button className="bell" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Alerts">
+        <Icon name="bell" />{unread > 0 && <span className="count">{unread}</span>}
       </button>
       {open && (
         <div className="panel card">
+          <h3>Alerts</h3>
           {error && <p className="error">Could not load alerts.</p>}
           {!error && items.length === 0 && <p>No alerts.</p>}
           {unread > 0 && <button onClick={() => update('/notifications/read-all')}>Mark all as read</button>}

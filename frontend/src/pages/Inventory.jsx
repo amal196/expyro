@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api, { errorText } from '../api/client.js';
 import ProductForm, { CATEGORIES } from '../components/ProductForm.jsx';
+import Icon from '../components/Icon.jsx';
+import { EMOJI, showDate, timeLeft } from '../utils/food.js';
 
 const LABELS = { safe: 'Safe', soon: 'Expiring soon', expired: 'Expired' };
-const showDate = (d) => d.split('-').reverse().join('/');
 
 export default function Inventory() {
   const [params] = useSearchParams();
@@ -52,8 +53,8 @@ export default function Inventory() {
   return (
     <>
       <div className="title">
-        <h1>My inventory</h1>
-        <button className="primary" onClick={() => setEditing({})}>+ Add product</button>
+        <div><h1>My inventory</h1><p className="muted">Everything in your kitchen, soonest expiry first.</p></div>
+        <button className="btn primary" onClick={() => setEditing({})}><Icon name="plus" size={18} /> Add product</button>
       </div>
 
       {editing && <ProductForm key={editing._id || 'new'} product={editing._id ? editing : null} onSave={save} onCancel={() => setEditing(null)} />}
@@ -81,25 +82,32 @@ export default function Inventory() {
 
       {error && <p className="error">{error}</p>}
       {!products && !error && <p>Loading...</p>}
-      {products?.length === 0 && <p>No products found.</p>}
+      {products?.length === 0 && <div className="empty"><span aria-hidden="true">🧺</span><p>No products found.</p></div>}
 
       <div className="grid">
         {products?.map((p) => (
-          <article className="card" key={p._id}>
-            {p.status === 'available' && <span className={`badge ${p.expiryStatus}`}>{LABELS[p.expiryStatus]}</span>}
-            <h3>{p.name}</h3>
-            <p>{p.quantity} {p.unit} · {p.category}</p>
-            <p>Expires {showDate(p.expiryDate)}</p>
-            {p.notes && <p>{p.notes}</p>}
+          <article className={`product ${p.status === 'available' ? p.expiryStatus : p.status}`} key={p._id}>
+            <div className="product-head">
+              <span className="food" aria-hidden="true">{EMOJI[p.category]}</span>
+              <div>
+                <h3>{p.name}</h3>
+                <p className="muted">{p.quantity} {p.unit} · {p.category}</p>
+              </div>
+            </div>
+            <div className="product-date">
+              <span>Expires {showDate(p.expiryDate)}</span>
+              {p.status === 'available' ? <span className={`badge ${p.expiryStatus}`}>{timeLeft(p.expiryDate)}</span> : <span className="badge done">{p.status}</span>}
+            </div>
+            {p.notes && <p className="muted">{p.notes}</p>}
             <div className="actions">
               {p.status === 'available' && (
                 <>
-                  <button onClick={() => run(`Mark ${p.name} as consumed?`, () => api.patch(`/products/${p._id}/status`, { status: 'consumed' }))}>Consumed</button>
-                  <button onClick={() => run(`Mark ${p.name} as discarded?`, () => api.patch(`/products/${p._id}/status`, { status: 'discarded' }))}>Discarded</button>
-                  <button onClick={() => setEditing(p)}>Edit</button>
+                  <button className="btn small good" onClick={() => run(`Mark ${p.name} as consumed?`, () => api.patch(`/products/${p._id}/status`, { status: 'consumed' }))}>Consumed</button>
+                  <button className="btn small" onClick={() => run(`Mark ${p.name} as discarded?`, () => api.patch(`/products/${p._id}/status`, { status: 'discarded' }))}>Discarded</button>
+                  <button className="btn small" onClick={() => { setEditing(p); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Edit</button>
                 </>
               )}
-              <button onClick={() => run(`Delete ${p.name} permanently?`, () => api.delete(`/products/${p._id}`))}>Delete</button>
+              <button className="btn small danger" aria-label={`Delete ${p.name}`} onClick={() => run(`Delete ${p.name} permanently?`, () => api.delete(`/products/${p._id}`))}><Icon name="trash" size={16} /></button>
             </div>
           </article>
         ))}

@@ -1,6 +1,11 @@
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { emailReady, sendEmail } from '../utils/sendEmail.js';
+
+const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
+const badPassword = (p) => typeof p !== 'string' || p.length < 8 || Buffer.byteLength(p) > 72;
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
@@ -26,7 +31,7 @@ export const register = async (req, res) => {
   if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
     return res.status(400).json({ message: 'Enter a valid email' });
   }
-  if (password.length < 8 || Buffer.byteLength(password) > 72) {
+  if (badPassword(password)) {
     return res.status(400).json({ message: 'Password must be 8 to 72 characters' });
   }
   const hash = await bcrypt.hash(password, 10);
@@ -54,4 +59,51 @@ export const me = async (req, res) => {
   const user = await User.findById(req.user.id);
   if (!user) return res.status(401).json({ message: 'Please log in' });
   res.json({ user: { id: user._id, name: user.name, email: user.email } });
+};
+
+export const forgotPassword = async (req, res) => {
+  const { email } = req.body || {};
+  if (typeof email !== 'string' || !email.trim()) {
+    return res.status(400).json({ message: 'Email is required' });
+  }
+  if (!emailReady()) {
+    return res.status(503).json({ message: 'Password reset email is not set up yet' });
+  }
+
+  // Same reply whether or not the account exists, so emails can't be probed.
+  res.json({ message: 'If that email has an account, a reset link has been sent. Check spam too.' });
+
+  try {
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    if (!user) return;
+    const token = crypto.randomBytes(32).toString('hex');
+    user.resetTokenHash = sha256(token); // only the hash is stored
+    user.resetExpires = new Date(Date.now() + 30 * 60 * 1000);
+    await user.save();
+    const base = process.env.APP_URL || 'http://localhost:5173';
+    await sendEmail({
+      to: user.email,
+      subject: 'Reset your Expyro password',
+      text: `Open this link to set a new password (valid for 30 minutes):\n\n${base}/reset-password?token=${token}\n\nIf you did not ask for this, ignore this email.`,
+    });
+  } catch (err) {
+    console.error(err.message);
+  }
+};
+
+export const resetPassword = async (req, res) => {
+  const { token, password } = req.body || {};
+  if (badPassword(password)) {
+    return res.status(400).json({ message: 'Password must be 8 to 72 characters' });
+  }
+  // Finding and clearing in one step means a link works only once.
+  const user =
+    typeof token === 'string' && token
+      ? await User.findOneAndUpdate(
+          { resetTokenHash: sha256(token), resetExpires: { $gt: new Date() } },
+          { password: await bcrypt.hash(password, 10), $unset: { resetTokenHash: 1, resetExpires: 1 } }
+        )
+      : null;
+  if (!user) return res.status(400).json({ message: 'This reset link is invalid or has expired' });
+  res.json({ message: 'Password changed. You can log in now.' });
 };

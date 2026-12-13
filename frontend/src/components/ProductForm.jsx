@@ -30,7 +30,7 @@ export default function ProductForm({ product, onSave, onCancel }) {
   return (
     <form className="card form" onSubmit={submit}>
       <h2>{product ? 'Edit product' : 'Add product'}</h2>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="message error">{error}</p>}
       <label>Name<input name="name" value={form.name} onChange={set} required maxLength="80" /></label>
       <label>Category
         <select name="category" value={form.category} onChange={set}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
@@ -43,8 +43,8 @@ export default function ProductForm({ product, onSave, onCancel }) {
       <label>Expiry date<input name="expiryDate" type="date" min={form.purchaseDate} value={form.expiryDate} onChange={set} required /></label>
       <label>Notes<input name="notes" value={form.notes} onChange={set} maxLength="300" /></label>
       <div className="actions">
-        <button className="primary" disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
-        <button type="button" onClick={onCancel}>Cancel</button>
+        <button className="btn primary" disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
+        <button type="button" className="btn" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );
