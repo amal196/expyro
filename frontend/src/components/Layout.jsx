@@ -11,6 +11,8 @@ export default function Layout() {
         <nav>
           <NavLink to="/dashboard">Dashboard</NavLink>
           <NavLink to="/inventory">Inventory</NavLink>
+          <NavLink to="/analytics">Analytics</NavLink>
+          <NavLink to="/profile">Profile</NavLink>
         </nav>
         <Notifications />
         <span className="who">{user.name}</span>

@@ -34,3 +34,18 @@ header button { color: #14532d; }
 .alert { border-top: 1px solid #e3e9e4; padding: 8px 0; }
 .alert.read { opacity: 0.55; }
 @media (max-width: 600px) { .panel { position: fixed; left: 16px; right: 16px; top: 64px; width: auto; } }
+header nav { flex-wrap: wrap; }
+.note { font-size: 13px; color: #55645a; }
+.bar-row { display: grid; grid-template-columns: 130px 1fr 32px; gap: 8px; align-items: center; margin: 8px 0; font-size: 14px; }
+.bar { background: #eef2ef; border-radius: 4px; }
+.bar div { height: 14px; background: #b45309; border-radius: 4px; }
+.landing { text-align: center; padding-top: 48px; }
+.landing h1 { color: #14532d; font-size: 44px; margin-bottom: 0; }
+.landing .actions { justify-content: center; margin-bottom: 32px; }
+a.button { padding: 9px 16px; border: 1px solid #c8d3cb; border-radius: 6px; background: #fff; color: #14532d; text-decoration: none; }
+a.button.primary { background: #166534; border-color: #166534; color: #fff; }
+@media (max-width: 600px) {
+  header { gap: 10px; justify-content: space-between; }
+  header nav { order: 3; flex: 0 0 100%; justify-content: space-between; }
+  header .who, header > button { display: none; } /* logout is on the Profile page */
+}
