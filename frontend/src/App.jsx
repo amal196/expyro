@@ -12,7 +12,13 @@ import Landing from './pages/Landing.jsx';
 
 export default function App() {
   const { user, loading } = useAuth();
-  if (loading) return <p className="loading">Loading... the server may take a minute to wake up.</p>;
+  if (loading) return (
+    <div className="splash">
+      <span className="spinner" />
+      <strong>Expyro</strong>
+      <p>Waking up the server. The first visit can take up to a minute.</p>
+    </div>
+  );
 
   if (!user) {
     return (

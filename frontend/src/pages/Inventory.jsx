@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import api, { errorText } from '../api/client.js';
 import ProductForm, { CATEGORIES } from '../components/ProductForm.jsx';
 import Icon from '../components/Icon.jsx';
-import { EMOJI, showDate, timeLeft } from '../utils/food.js';
+import { emojiFor, showDate, timeLeft } from '../utils/food.js';
+import useProductsChanged, { productsChanged } from '../utils/useProductsChanged.js';
 
 const LABELS = { safe: 'Safe', soon: 'Expiring soon', expired: 'Expired' };
 
@@ -29,22 +30,20 @@ export default function Inventory() {
       .catch((err) => setError(errorText(err)));
   }, [filters]);
 
-  useEffect(load, [load]);
+  useProductsChanged(load);
 
   const save = async (form) => {
     if (editing._id) await api.put(`/products/${editing._id}`, form);
     else await api.post('/products', form);
     setEditing(null);
-    load();
-    window.dispatchEvent(new Event('products-changed'));
+    productsChanged();
   };
 
   const run = async (question, action) => {
     if (!window.confirm(question)) return;
     try {
       await action();
-      load();
-      window.dispatchEvent(new Event('products-changed'));
+      productsChanged();
     } catch (err) {
       setError(errorText(err));
     }
@@ -71,8 +70,8 @@ export default function Inventory() {
         </select>
         <select name="status" value={filters.status} onChange={set}>
           <option value="available">Available</option>
-          <option value="consumed">Consumed</option>
-          <option value="discarded">Discarded</option>
+          <option value="consumed">Used</option>
+          <option value="discarded">Thrown away</option>
         </select>
         <select name="sort" value={filters.sort} onChange={set}>
           <option value="asc">Expiry: earliest first</option>
@@ -88,7 +87,7 @@ export default function Inventory() {
         {products?.map((p) => (
           <article className={`product ${p.status === 'available' ? p.expiryStatus : p.status}`} key={p._id}>
             <div className="product-head">
-              <span className="food" aria-hidden="true">{EMOJI[p.category]}</span>
+              <span className="food" aria-hidden="true">{emojiFor(p)}</span>
               <div>
                 <h3>{p.name}</h3>
                 <p className="muted">{p.quantity} {p.unit} · {p.category}</p>
@@ -96,14 +95,14 @@ export default function Inventory() {
             </div>
             <div className="product-date">
               <span>Expires {showDate(p.expiryDate)}</span>
-              {p.status === 'available' ? <span className={`badge ${p.expiryStatus}`}>{timeLeft(p.expiryDate)}</span> : <span className="badge done">{p.status}</span>}
+              {p.status === 'available' ? <span className={`badge ${p.expiryStatus}`}>{timeLeft(p.expiryDate)}</span> : <span className="badge done">{p.status === 'consumed' ? 'used' : 'thrown away'}</span>}
             </div>
             {p.notes && <p className="muted">{p.notes}</p>}
             <div className="actions">
               {p.status === 'available' && (
                 <>
-                  <button className="btn small good" onClick={() => run(`Mark ${p.name} as consumed?`, () => api.patch(`/products/${p._id}/status`, { status: 'consumed' }))}>Consumed</button>
-                  <button className="btn small" onClick={() => run(`Mark ${p.name} as discarded?`, () => api.patch(`/products/${p._id}/status`, { status: 'discarded' }))}>Discarded</button>
+                  <button className="btn small" onClick={() => run(`Did you use ${p.name}?`, () => api.patch(`/products/${p._id}/status`, { status: 'consumed' }))}><Icon name="check" size={15} /> Mark used</button>
+                  <button className="btn small" onClick={() => run(`Did you throw away ${p.name}?`, () => api.patch(`/products/${p._id}/status`, { status: 'discarded' }))}>Throw away</button>
                   <button className="btn small" onClick={() => { setEditing(p); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Edit</button>
                 </>
               )}

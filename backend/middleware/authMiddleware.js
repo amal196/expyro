@@ -1,13 +1,17 @@
 import jwt from 'jsonwebtoken';
+import User from '../models/User.js';
 
-const protect = (req, res, next) => {
+const protect = async (req, res, next) => {
+  let id;
   try {
-    const { id } = jwt.verify(req.cookies.token, process.env.JWT_SECRET);
-    req.user = { id };
-    next();
+    ({ id } = jwt.verify(req.cookies.token, process.env.JWT_SECRET));
   } catch {
-    res.status(401).json({ message: 'Please log in' });
+    return res.status(401).json({ message: 'Please log in' });
   }
+  // A deleted account must stop working even if its cookie has not expired.
+  if (!(await User.exists({ _id: id }))) return res.status(401).json({ message: 'Please log in' });
+  req.user = { id };
+  next();
 };
 
 export default protect;

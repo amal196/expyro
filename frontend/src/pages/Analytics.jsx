@@ -16,9 +16,10 @@ export default function Analytics() {
 
   const stats = [
     ['Products added', data.total],
-    ['Available', data.available],
-    ['Consumed', data.consumed],
-    ['Discarded', data.discarded],
+    ['Fresh', data.available],
+    ['Used', data.consumed],
+    ['Thrown away', data.discarded],
+    ['Expired', data.expired],
     ['Waste rate', data.wasteRate === null ? '-' : `${data.wasteRate}%`],
   ];
   const max = data.wasteByCategory[0]?.items || 1;
@@ -32,9 +33,9 @@ export default function Analytics() {
           <div className="stat" key={label}><strong>{value}</strong><span className="muted">{label}</span></div>
         ))}
       </div>
-      <p className="note">Counts are number of products, not quantity. Waste rate = discarded ÷ (consumed + discarded). Deleted products are not included.</p>
+      <p className="note">Counts are number of products, not quantity. Waste rate = (thrown away + expired) ÷ (used + thrown away + expired). Deleted products are not included.</p>
       <h2>Waste by category</h2>
-      {data.wasteByCategory.length === 0 ? <p>Nothing discarded yet.</p> : (
+      {data.wasteByCategory.length === 0 ? <p>No waste yet. Great job!</p> : (
         <div className="card">
           {data.wasteByCategory.map((row) => (
             <div className="bar-row" key={row.category}>

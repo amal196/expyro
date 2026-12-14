@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../api/client.js';
 import Icon from './Icon.jsx';
+import { productsChanged } from '../utils/useProductsChanged.js';
 
 export default function Notifications() {
   const [items, setItems] = useState([]);
@@ -41,6 +42,13 @@ export default function Notifications() {
 
   const update = (url) => api.patch(url).then(load).catch(() => setError(true));
 
+  const markUsed = (n) => {
+    if (!window.confirm(`Mark ${n.productName} as used?`)) return;
+    api.patch(`/products/${n.productId}/status`, { status: 'consumed' })
+      .then(productsChanged)
+      .catch(() => setError(true));
+  };
+
   const view = (n) => {
     setOpen(false);
     if (!n.isRead) update(`/notifications/${n._id}/read`);
@@ -61,7 +69,9 @@ export default function Notifications() {
           {items.map((n) => (
             <div className={n.isRead ? 'alert read' : 'alert'} key={n._id}>
               <p><span className={`badge ${n.type === 'expired' ? 'expired' : 'soon'}`}>{n.type === 'expired' ? 'Expired' : 'Soon'}</span> {n.message}</p>
+              <p className="hint">{n.type === 'expired' ? 'Used it before it expired? Mark it, so it is not counted as waste.' : 'Already used it? Mark it as used.'}</p>
               <div className="actions">
+                <button onClick={() => markUsed(n)}>Mark as used</button>
                 <button onClick={() => view(n)}>View</button>
                 {!n.isRead && <button onClick={() => update(`/notifications/${n._id}/read`)}>Mark read</button>}
               </div>

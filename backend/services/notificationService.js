@@ -53,6 +53,7 @@ export const syncNotifications = async (userId) => {
       _id: byKey.get(key)._id,
       isRead: byKey.get(key).isRead,
       type,
+      productId: product._id,
       productName: product.name,
       message: messageFor(product, today),
     }));

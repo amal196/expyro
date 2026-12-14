@@ -8,7 +8,7 @@ const LINKS = [
   ['/dashboard', 'Dashboard', 'home'],
   ['/inventory', 'Inventory', 'box'],
   ['/analytics', 'Analytics', 'chart'],
-  ['/profile', 'Profile', 'user'],
+  ['/profile', 'Settings', 'user'],
 ];
 
 export default function Layout() {

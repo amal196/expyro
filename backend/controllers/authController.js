@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import Product from '../models/Product.js';
+import Notification from '../models/Notification.js';
 import { emailReady, sendEmail } from '../utils/sendEmail.js';
 
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
@@ -106,4 +108,41 @@ export const resetPassword = async (req, res) => {
       : null;
   if (!user) return res.status(400).json({ message: 'This reset link is invalid or has expired' });
   res.json({ message: 'Password changed. You can log in now.' });
+};
+
+export const updateProfile = async (req, res) => {
+  const { name } = req.body || {};
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 60) {
+    return res.status(400).json({ message: 'Name must be 1 to 60 characters' });
+  }
+  const user = await User.findById(req.user.id);
+  user.name = name.trim();
+  await user.save();
+  res.json({ user: { id: user._id, name: user.name, email: user.email } });
+};
+
+const passwordMatches = async (userId, password) => {
+  const user = await User.findById(userId).select('+password');
+  return typeof password === 'string' && (await bcrypt.compare(password, user.password)) ? user : null;
+};
+
+export const changePassword = async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+  if (badPassword(newPassword)) {
+    return res.status(400).json({ message: 'New password must be 8 to 72 characters' });
+  }
+  const user = await passwordMatches(req.user.id, currentPassword);
+  if (!user) return res.status(400).json({ message: 'Current password is wrong' });
+  user.password = await bcrypt.hash(newPassword, 10);
+  await user.save();
+  res.json({ message: 'Password changed' });
+};
+
+export const deleteAccount = async (req, res) => {
+  const user = await passwordMatches(req.user.id, req.body?.password);
+  if (!user) return res.status(400).json({ message: 'Password is wrong' });
+  await Product.deleteMany({ userId: user._id });
+  await Notification.deleteMany({ userId: user._id });
+  await user.deleteOne();
+  res.clearCookie('token', cookieOptions()).json({ message: 'Account deleted' });
 };
