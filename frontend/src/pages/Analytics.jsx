@@ -11,29 +11,43 @@ export default function Analytics() {
       .catch((err) => setError(errorText(err)));
   }, []);
 
-  if (error) return <p className="error">{error}</p>;
+  if (error) return <p className="message error">{error}</p>;
   if (!data) return <p>Loading...</p>;
 
-  const stats = [
-    ['Products added', data.total],
-    ['Fresh', data.available],
-    ['Used', data.consumed],
-    ['Thrown away', data.discarded],
-    ['Expired', data.expired],
-    ['Waste rate', data.wasteRate === null ? '-' : `${data.wasteRate}%`],
+  // Five groups that never overlap and add up to the total.
+  const groups = [
+    ['Fresh', data.available - data.soon, '#5aa532'],
+    ['Expiring soon', data.soon, '#f08c00'],
+    ['Used', data.consumed, '#0e9384'],
+    ['Expired', data.expired, '#d92d20'],
+    ['Thrown away', data.discarded, '#8a948d'],
   ];
   const max = data.wasteByCategory[0]?.items || 1;
 
   return (
     <>
       <h1>Analytics</h1>
-      <p className="muted">How much you use, and how much goes to waste.</p>
-      <div className="stats">
-        {stats.map(([label, value]) => (
-          <div className="stat" key={label}><strong>{value}</strong><span className="muted">{label}</span></div>
-        ))}
-      </div>
-      <p className="note">Counts are number of products, not quantity. Waste rate = (thrown away + expired) ÷ (used + thrown away + expired). Deleted products are not included.</p>
+      <p className="muted">Where your food went.</p>
+
+      <section className="card summary">
+        <h2>{data.total} product{data.total === 1 ? '' : 's'} added</h2>
+        <div className="stack-bar" aria-hidden="true">
+          {groups.map(([label, value, color]) => value > 0 && <span key={label} style={{ flexGrow: value, background: color }} />)}
+        </div>
+        <ul className="legend">
+          {groups.map(([label, value, color]) => (
+            <li key={label}><i style={{ background: color }} />{label}<strong>{value}</strong></li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card waste-line">
+        <strong>{data.wasteRate === null ? '-' : `${data.wasteRate}%`}</strong>
+        <p>{data.wasteRate === null
+          ? 'Mark food as used or thrown away to see your waste rate.'
+          : `of finished food was wasted: ${data.wasted} of ${data.wasted + data.consumed} (expired + thrown away).`}</p>
+      </section>
+
       <h2>Waste by category</h2>
       {data.wasteByCategory.length === 0 ? <p>No waste yet. Great job!</p> : (
         <div className="card">

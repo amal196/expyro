@@ -1,5 +1,5 @@
 import Product from '../models/Product.js';
-import { todayIST } from '../utils/expiryUtils.js';
+import { todayIST, expiryStatus } from '../utils/expiryUtils.js';
 
 // All figures are product counts, not quantities.
 // Waste = thrown away + expired items that were never marked as used.
@@ -11,6 +11,7 @@ export const getWaste = async (req, res) => {
   const consumed = products.filter((p) => p.status === 'consumed').length;
   const discarded = products.filter((p) => p.status === 'discarded').length;
   const expired = products.filter(isExpired).length;
+  const soon = products.filter((p) => p.status === 'available' && expiryStatus(p.expiryDate, today) === 'soon').length;
   const wasted = discarded + expired;
   const finished = consumed + wasted;
 
@@ -22,6 +23,7 @@ export const getWaste = async (req, res) => {
   res.json({
     total: products.length,
     available: products.filter((p) => p.status === 'available').length - expired,
+    soon,
     consumed,
     discarded,
     expired,
