@@ -93,7 +93,6 @@ button { font: inherit; cursor: pointer; }
 .form h2, .form .message, .form .actions { grid-column: 1 / -1; }
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
 .product { display: flex; flex-direction: column; gap: 14px; background: #fff; border: 1px solid var(--line); border-top: 5px solid #c9cec4; border-radius: 18px; padding: 18px; box-shadow: var(--shadow); transition: transform 0.15s; }
-.product:hover { transform: translateY(-3px); }
 .product.safe { border-top-color: #5aa532; } .product.soon { border-top-color: #f08c00; } .product.expired { border-top-color: #d92d20; }
 .product.safe, .product.soon, .product.expired { background: #fff; color: var(--ink); }
 .product-head { display: flex; gap: 12px; align-items: center; }
@@ -155,12 +154,12 @@ button { font: inherit; cursor: pointer; }
 body { background: radial-gradient(1200px 500px at 90% -10%, #e4f2d8 0%, transparent 60%), var(--cream) fixed; -webkit-font-smoothing: antialiased; }
 .card, .stat, .product { border-color: #ffffff; box-shadow: var(--shadow); background: linear-gradient(180deg, #fff, #fcfcf8); }
 .stat, .product { transition: transform 0.2s, box-shadow 0.2s; }
-.stat:hover, .product:hover { transform: translateY(-4px); box-shadow: 0 24px 48px -16px #06251a38; }
+.stat:hover, .product:hover { box-shadow: 0 24px 48px -16px #06251a38; } /* shadow only: a moving card makes buttons flicker */
 .page > * { animation: rise 0.45s ease both; }
 .page > :nth-child(2) { animation-delay: 0.06s; } .page > :nth-child(3) { animation-delay: 0.12s; } .page > :nth-child(n + 4) { animation-delay: 0.18s; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-.btn { transition: transform 0.15s, box-shadow 0.15s, background 0.15s; }
-.btn:hover { transform: translateY(-1px); }
+.btn { transition: box-shadow 0.15s, background 0.15s; }
+.btn:hover { box-shadow: 0 6px 14px -8px #06251a66; }
 .btn.primary { background: linear-gradient(135deg, #17805c, #0b4a34); border: 0; box-shadow: 0 10px 20px -10px #0b4a34; }
 .sidebar { background: linear-gradient(185deg, #0f4a35, #06251a); border: 0; }
 .sidebar .logo-word { color: #fff; }
@@ -243,8 +242,6 @@ body { background: radial-gradient(1200px 500px at 90% -10%, #e4f2d8 0%, transpa
 .waste-line > strong { font: 700 38px Fraunces, Georgia, serif; color: #b4540a; }
 .waste-line p { margin: 0; }
 
-.product { transform-style: preserve-3d; }
-.product:hover { transform: perspective(800px) translateY(-6px) rotateX(3deg); }
 .plate span { animation: float 6s ease-in-out infinite; }
 .plate span:nth-child(even) { animation-delay: -3s; }
 .art-food span { animation: float 5s ease-in-out infinite; }
@@ -283,3 +280,6 @@ body { background: radial-gradient(1200px 500px at 90% -10%, #e4f2d8 0%, transpa
 .legend { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .legend li { display: grid; grid-template-columns: 12px 1fr; align-items: center; gap: 4px 8px; padding: 10px 12px; border-radius: 12px; background: var(--cream); }
 .legend strong { grid-column: 2; margin: 0; font-size: 22px; }
+
+/* Moving a card or button on hover makes it jump away from the mouse, so clicks fail. Only 3D-tilt the non-clickable tiles. */
+.product:hover, .btn:hover, .stat:hover { transform: none; }
